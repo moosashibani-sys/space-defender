@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space Defender: Apology Edition</title>
+  <style>
+    body { margin:0; padding:0; background: radial-gradient(circle at center, #000018 0%, #000000 80%); overflow:hidden; color:#fff; font-family:'Segoe UI', Tahoma, Verdana; position:relative; }
+    h1 { text-align:center; margin:16px 0; font-size:2rem; color:#0ff; text-shadow:0 0 8px #0ff; }
+    #gameCanvas { display:block; margin:auto; background:#080820; border:2px solid #0ff; border-radius:8px; width:90vw; max-width:600px; height:75vh; }
+    #scoreDisplay { text-align:center; margin:8px 0; font-size:1.2rem; }
+    /* Overlay for end-game, hidden until triggered */
+    #overlay {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      color: #ff6699;
+      font-size: 2.5rem;
+      font-family: 'Brush Script MT', cursive;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      flex-direction: column;
+      padding: 0;
+    }
+    @keyframes fadeZoom { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: scale(1); } }
+  </style>
+</head>
+<body>
+  <h1>Space Defender: Shoot My Apologies!</h1>
+  <canvas id="gameCanvas"></canvas>
+  <div id="scoreDisplay">Score: 0 / 50</div>
+  <div id="overlay"><p>Come and give me a kiss, baby girl 💋</p></div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    function resize() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const stars = [];
+    for (let i = 0; i < 100; i++) stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.5 });
+
+    const TARGET = 50;
+    const PLAYER_W = 40, PLAYER_H = 20;
+    const BULLET_W = 16, BULLET_H = 20, BULLET_SPEED = 6, FIRE_RATE = 300;
+    const PHRASE_SPEED = 1.5;
+    const phrases = ["I'm sorry","I love you","You're my baby","Please forgive me","My heart is yours","I miss you","Forever yours","Be mine","Can't live without you","You're the best","All my love","You complete me","Pardon me","Hugs & Kisses","You rock my world"];
+
+    let score = 0, lastFire = 0, gameOver = false;
+    const player = { x: canvas.width/2 - PLAYER_W/2, y: canvas.height - PLAYER_H - 10 };
+    const bullets = [], enemies = [], particles = [];
+
+    function autoFire(ts){ if(ts - lastFire > FIRE_RATE && !gameOver){ bullets.push({ x: player.x + PLAYER_W/2 - BULLET_W/2, y: player.y }); lastFire = ts; }}
+    function spawnPhrase(){ const text = phrases[Math.floor(Math.random()*phrases.length)]; ctx.font = '20px sans-serif'; const w = ctx.measureText(text).width; enemies.push({ text, x: Math.random()*(canvas.width - w), y: -24, width: w, height:24, rot:0 }); }
+
+    function drawStars(){ stars.forEach(s=>{ ctx.fillStyle = 'rgba(255,255,255,'+(0.5+0.5*Math.sin(Date.now()/500+s.x))+')'; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,2*Math.PI); ctx.fill(); }); }
+    function drawPlayer(){ ctx.fillStyle='#0ff'; ctx.beginPath(); ctx.moveTo(player.x,player.y+PLAYER_H); ctx.lineTo(player.x+PLAYER_W/2,player.y); ctx.lineTo(player.x+PLAYER_W,player.y+PLAYER_H); ctx.closePath(); ctx.fill(); }
+    function drawBullets(){ ctx.font = BULLET_H+'px sans-serif'; bullets.forEach(b=>ctx.fillText('🖕',b.x,b.y+BULLET_H)); }
+    function drawPhrases(){ ctx.fillStyle='#f05'; ctx.font='20px sans-serif'; enemies.forEach(e=>{ e.rot+=0.01; ctx.save(); ctx.translate(e.x+e.width/2,e.y+e.height/2); ctx.rotate(Math.sin(e.rot)*0.1); ctx.fillText(e.text,-e.width/2,e.height/2); ctx.restore(); }); }
+    function drawParticles(){ particles.forEach((p,i)=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=0.05; p.alpha-=0.02; if(p.alpha<=0) return particles.splice(i,1); ctx.globalAlpha=p.alpha; ctx.font='24px sans-serif'; ctx.fillText('😢',p.x,p.y); ctx.globalAlpha=1; }); }
+
+    function update(ts){ if(!gameOver){ autoFire(ts); bullets.forEach((b,i)=>{ b.y-=BULLET_SPEED; if(b.y<-BULLET_H) bullets.splice(i,1); }); if(Math.random()<0.02) spawnPhrase(); enemies.forEach((e,i)=>{ e.y+=PHRASE_SPEED; if(e.y>canvas.height) enemies.splice(i,1); }); bullets.forEach((b,bi)=>{ enemies.forEach((e,ei)=>{ if(b.x<e.x+e.width && b.x+BULLET_W>e.x && b.y<e.y+e.height && b.y+BULLET_H>e.y){ bullets.splice(bi,1); enemies.splice(ei,1); score++; document.getElementById('scoreDisplay').textContent = `Score: ${score} / ${TARGET}`; for(let k=0;k<8;k++){ particles.push({ x:e.x+e.width/2, y:e.y+e.height/2, vx:(Math.random()-0.5)*4, vy:(Math.random()-1)*4, alpha:1 }); } if(score>=TARGET) endGame(); } }); }); } ctx.clearRect(0,0,canvas.width,canvas.height); drawStars(); drawPlayer(); drawBullets(); drawPhrases(); drawParticles(); requestAnimationFrame(update); }
+
+    function endGame(){ gameOver=true; const ov=document.getElementById('overlay'); ov.style.display='flex'; ov.style.animation='fadeZoom 1s ease-out forwards'; }
+    canvas.addEventListener('touchmove',e=>{ e.preventDefault(); const t=e.touches[0], r=canvas.getBoundingClientRect(); player.x=(t.clientX-r.left)*(canvas.width/r.width)-PLAYER_W/2; });
+    requestAnimationFrame(update);
+  </script>
+</body>
+</html>
